@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réseau Bayésien - Inflammation Chronique</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="bayesian-network-app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <i class="fas fa-brain"></i>
+                    <h1>Réseau Bayésien</h1>
+                    <span class="subtitle">Inflammation Chronique</span>
+                </div>
+                <div class="header-actions">
+                    <button id="save-network" class="btn btn-outline">
+                        <i class="fas fa-save"></i>
+                        Sauvegarder
+                    </button>
+                    <button id="load-network" class="btn btn-outline">
+                        <i class="fas fa-upload"></i>
+                        Charger
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-section">
+                <button id="add-node" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i>
+                    Ajouter Nœud
+                </button>
+                <button id="add-edge" class="btn btn-secondary">
+                    <i class="fas fa-link"></i>
+                    Ajouter Lien
+                </button>
+                <div class="separator"></div>
+                <button id="run-inference" class="btn btn-success">
+                    <i class="fas fa-calculator"></i>
+                    Calculer
+                </button>
+                <button id="clear-evidence" class="btn btn-warning">
+                    <i class="fas fa-eraser"></i>
+                    Réinitialiser
+                </button>
+            </div>
+
+            <div class="toolbar-section">
+                <select id="preset-selector" class="select-modern">
+                    <option value="">Choisir un modèle...</option>
+                    <option value="inflammation">Inflammation Chronique</option>
+                    <option value="diabetes">Diabète Type 2</option>
+                    <option value="cardiovascular">Risque Cardiovasculaire</option>
+                </select>
+                <div class="separator"></div>
+                <button id="auto-layout" class="btn btn-outline">
+                    <i class="fas fa-sitemap"></i>
+                    Auto Layout
+                </button>
+                <button id="reset-zoom" class="btn btn-outline">
+                    <i class="fas fa-search-minus"></i>
+                    Reset Zoom
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Container -->
+        <div class="main-container">
+            <!-- Canvas pour le réseau -->
+            <div class="canvas-container">
+                <div id="network-canvas"></div>
+                <div class="canvas-controls">
+                    <button id="zoom-in" class="control-btn">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button id="zoom-out" class="control-btn">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <button id="fit-to-screen" class="control-btn">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                    </button>
+                </div>
+                <div class="canvas-info">
+                    <div class="info-item">
+                        <span class="label">Nœuds:</span>
+                        <span id="node-count">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Liens:</span>
+                        <span id="edge-count">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau latéral -->
+            <div class="sidebar">
+                <!-- Navigation des onglets -->
+                <div class="tab-navigation">
+                    <button class="tab-btn active" data-tab="properties">
+                        <i class="fas fa-cog"></i>
+                        Propriétés
+                    </button>
+                    <button class="tab-btn" data-tab="evidence">
+                        <i class="fas fa-eye"></i>
+                        Évidence
+                    </button>
+                    <button class="tab-btn" data-tab="results">
+                        <i class="fas fa-chart-bar"></i>
+                        Résultats
+                    </button>
+                    <button class="tab-btn" data-tab="analysis">
+                        <i class="fas fa-analytics"></i>
+                        Analyse
+                    </button>
+                </div>
+
+                <!-- Contenu des onglets -->
+                <div class="tab-content-container">
+                    <!-- Panneau Propriétés -->
+                    <div id="properties-panel" class="tab-content active">
+                        <div class="panel-header">
+                            <h3>Propriétés du Nœud</h3>
+                            <span class="panel-subtitle">Sélectionnez un nœud pour modifier ses propriétés</span>
+                        </div>
+                        <div id="node-properties-form" class="properties-form">
+                            <div class="empty-state">
+                                <i class="fas fa-mouse-pointer"></i>
+                                <p>Cliquez sur un nœud pour voir ses propriétés</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panneau Évidence -->
+                    <div id="evidence-panel" class="tab-content">
+                        <div class="panel-header">
+                            <h3>Observations</h3>
+                            <button id="clear-all-evidence" class="btn btn-sm btn-outline">
+                                <i class="fas fa-trash"></i>
+                                Tout effacer
+                            </button>
+                        </div>
+                        <div id="evidence-list" class="evidence-list">
+                            <div class="empty-state">
+                                <i class="fas fa-clipboard-list"></i>
+                                <p>Aucune observation définie</p>
+                                <small>Clic droit sur un nœud pour définir une observation</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panneau Résultats -->
+                    <div id="results-panel" class="tab-content">
+                        <div class="panel-header">
+                            <h3>Probabilités Inférées</h3>
+                            <div class="inference-status">
+                                <span id="inference-time">-</span>
+                            </div>
+                        </div>
+                        <div id="results-content" class="results-content">
+                            <div class="empty-state">
+                                <i class="fas fa-calculator"></i>
+                                <p>Cliquez sur "Calculer" pour voir les résultats</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panneau Analyse -->
+                    <div id="analysis-panel" class="tab-content">
+                        <div class="panel-header">
+                            <h3>Analyse de Sensibilité</h3>
+                            <button id="run-sensitivity" class="btn btn-sm btn-primary">
+                                <i class="fas fa-chart-line"></i>
+                                Analyser
+                            </button>
+                        </div>
+                        <div id="analysis-content" class="analysis-content">
+                            <div class="sensitivity-controls">
+                                <div class="form-group">
+                                    <label>Nœud source:</label>
+                                    <select id="sensitivity-source" class="form-control">
+                                        <option value="">Sélectionner...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Nœud cible:</label>
+                                    <select id="sensitivity-target" class="form-control">
+                                        <option value="">Sélectionner...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="sensitivity-results" class="sensitivity-results"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modals -->
+        <!-- Modal de création de nœud -->
+        <div id="node-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Créer un Nouveau Nœud</h3>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="node-form">
+                        <div class="form-group">
+                            <label for="node-name">Nom du nœud:</label>
+                            <input type="text" id="node-name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="node-type">Type:</label>
+                            <select id="node-type" class="form-control" required>
+                                <option value="risk_factor">Facteur de Risque</option>
+                                <option value="intermediate">Intermédiaire</option>
+                                <option value="outcome">Résultat</option>
+                                <option value="biomarker">Biomarqueur</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="node-states">États (séparés par des virgules):</label>
+                            <input type="text" id="node-states" class="form-control" placeholder="ex: absent, présent" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-dismiss="modal">Annuler</button>
+                    <button type="submit" form="node-form" class="btn btn-primary">Créer</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal d'édition CPT -->
+        <div id="cpt-modal" class="modal">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h3>Éditer les Probabilités Conditionnelles</h3>
+                    <button class="modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="cpt-editor"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-dismiss="modal">Annuler</button>
+                    <button type="button" id="save-cpt" class="btn btn-primary">Sauvegarder</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="loading" class="loading">
+            <div class="loading-spinner"></div>
+            <span>Calcul en cours...</span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/network-manager.js"></script>
+    <script src="js/bayesian-engine.js"></script>
+    <script src="js/visualizer.js"></script>
+    <script src="js/ui-controller.js"></script>
+    <script src="js/medical-data.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
